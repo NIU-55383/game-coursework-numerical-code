@@ -41,6 +41,7 @@ public static unsafe class DDSNative
         Deal deal, int target, int solutions, int mode,
         FutureTricks* future, int threadIndex);
 
+    public static int LastBestCard = -1;
     private static IntPtr module = IntPtr.Zero;
 
     public static void Initialize(string dllFullPath)
@@ -112,6 +113,7 @@ public static unsafe class DDSNative
         int status = SolveBoard(deal, target, 1, 1, &future, 0);
         if (status != 1)
             throw new InvalidOperationException("DDS SolveBoard error " + status);
+        LastBestCard = future.Cards > 0 && nsToPlay ? future.Suit[0]*13+future.Rank[0]-2 : -1;
         bool sideCanReach = future.Cards > 0 && future.Score[0] >= target;
         return nsToPlay ? sideCanReach : !sideCanReach;
     }

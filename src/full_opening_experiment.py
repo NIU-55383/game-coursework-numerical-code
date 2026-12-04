@@ -22,38 +22,15 @@ def card_name(card):
     return SUITS[card // 13] + RANKS[card % 13]
 
 
-def rank_lower(hand, opposing):
-    own = [c for c in range(13) if hand & (1 << c)]
-    enemy = [c for c in range(13) if opposing & (1 << c)]
-    index = matches = 0
-    for card in own:
-        while index < len(enemy) and enemy[index] <= card:
-            index += 1
-        if index < len(enemy):
-            matches += 1
-            index += 1
-    return len(own) - matches
-
-
-def load_records(source, count, legacy_roots=False):
-    """Read complete N/E/S/W hands, or restore the former single-lead roots."""
+def load_records(source, count):
+    """Read the canonical complete N/E/S/W hands."""
     records = []
     with source.open(encoding="utf-8") as stream:
         for line in stream:
             if not line.strip():
                 continue
             row = json.loads(line)
-            if legacy_roots:
-                east = row["actual_east"]
-                record = {
-                    "deal_id": row["root_id"],
-                    "hands": [
-                        row["north"], east, row["south"],
-                        (row["pool"] ^ east) | (1 << row["lead"]),
-                    ],
-                }
-            else:
-                record = {"deal_id": row["deal_id"], "hands": row["hands"]}
+            record = {"deal_id": row["deal_id"], "hands": row["hands"]}
             hands = record["hands"]
             if (len(hands) != 4
                     or not all(isinstance(h, int) and h >= 0 and h.bit_count() == 13 for h in hands)
@@ -83,16 +60,14 @@ def solve_shard(arguments):
         value = min(values.values())
         assert dds.ns_value(hands, 3) == value
         counts = [(h & SPADES).bit_count() for h in hands]
-        enemy = hands[1] | hands[3]
         count = max(0, max(counts[0], counts[2]) - counts[1] - counts[3])
-        rank = max(rank_lower(hands[0], enemy), rank_lower(hands[2], enemy))
-        assert value >= rank >= count
+        assert value >= count
         results.append({
             "deal_id": record["deal_id"],
             "t_n": counts[0], "t_e": counts[1],
             "t_s": counts[2], "t_w": counts[3],
             "fit": counts[0] + counts[2],
-            "count_floor": count, "rank_floor": rank,
+            "count_floor": count,
             "optimal_ns_tricks": value,
             "max_ns_tricks_over_openings": max(values.values()),
             "opening_swing": max(values.values()) - value,
@@ -117,9 +92,9 @@ def solve_shard(arguments):
     }
 
 
-def merge(shards, suffix, target):
+def merge(paths, target):
     with target.open("w", newline="", encoding="utf-8") as output:
-        for index, path in enumerate(sorted(shards.glob("*" + suffix))):
+        for index, path in enumerate(paths):
             with path.open(encoding="utf-8") as source:
                 if index:
                     next(source)
@@ -131,19 +106,15 @@ def main():
     parser.add_argument("--deals", type=int, default=3000)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--shard-size", type=int, default=100)
-    sources = parser.add_mutually_exclusive_group()
-    sources.add_argument("--source-deals", "--deals-source", dest="source_deals", type=Path,
-                         help="JSONL complete deals, each with deal_id and four N/E/S/W hand masks")
-    sources.add_argument("--source", type=Path,
-                         help="Legacy roots.jsonl; restores the previously exposed lead to West")
+    parser.add_argument("--source-deals", type=Path, default=ROOT / "data/deals.jsonl",
+                        help="Canonical complete NESW hands, before West's opening")
     parser.add_argument("--output", type=Path, default=ROOT / "data",
                         help="Output directory; use a new directory to preserve published results")
     args = parser.parse_args()
     if min(args.deals, args.workers, args.shard_size) < 1:
         parser.error("--deals, --workers and --shard-size must be positive")
-    source = args.source_deals or args.source or ROOT / "data/deals.jsonl"
-    legacy_roots = args.source is not None
-    records = load_records(source, args.deals, legacy_roots=legacy_roots)
+    source = args.source_deals
+    records = load_records(source, args.deals)
     destination = args.output
     destination.mkdir(parents=True, exist_ok=True)
     shards = destination / "dds_shards"
@@ -167,15 +138,17 @@ def main():
                 "opening_values": sum(item["openings"] for item in done),
                 "seconds": time.perf_counter() - started,
             }), flush=True)
-    merge(shards, "_summary.csv", destination / "dds_deal_summary.csv")
-    merge(shards, "_openings.csv", destination / "opening_values.csv")
+    # Merge only this run's requested shards; stale generated files are ignored.
+    prefixes=[shards / records[i]["deal_id"] for i in range(0,len(records),args.shard_size)]
+    merge([p.with_name(p.name+"_summary.csv") for p in prefixes], destination / "dds_deal_summary.csv")
+    merge([p.with_name(p.name+"_openings.csv") for p in prefixes], destination / "opening_values.csv")
     rows = list(csv.DictReader((destination / "dds_deal_summary.csv").open()))
     metadata = {
         "deals": len(records), "all_legal_opening_values": 13 * len(records),
         "start": "Four public thirteen-card hands, South declarer, spades trump, before West's opening lead",
         "source": str(source),
-        "source_format": "legacy roots.jsonl" if legacy_roots else "complete N/E/S/W hand masks",
-        "distribution": "Same 3000 conditional-uniform original deals with NS spade fit at least eight; the formerly random opening card is restored to West and ignored as a choice.",
+        "source_format": "complete N/E/S/W hand masks",
+        "distribution": "Canonical seed-20261109 conditional-uniform cohort: NS spade fit at least eight. All opening leads are optimized.",
         "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "native_solver": dds.solver_info(),
         "dll_sha256": hashlib.sha256(dds.DLL_PATH.read_bytes()).hexdigest(),

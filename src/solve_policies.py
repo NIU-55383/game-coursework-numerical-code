@@ -20,6 +20,9 @@ def read_csv(path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--seconds', type=float, default=30)
+    p.add_argument('--data', type=Path, default=DATA)
+    p.add_argument('--output', type=Path)
+    p.add_argument('--solver', type=Path, default=ROOT/'ExactPolicySolver.exe')
     p.add_argument('--nodes', type=int, default=1000000000)
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--cache', type=int, default=8000000)
@@ -28,11 +31,11 @@ def main():
     args = p.parse_args()
     if min(args.seconds, args.nodes, args.workers, args.cache, args.deals) <= 0:
         p.error('Budgets, workers and deal count must be positive')
-    deals = [json.loads(x) for x in (DATA/'deals.jsonl').read_text().splitlines()][:args.deals]
+    deals = [json.loads(x) for x in (args.data/'deals.jsonl').read_text().splitlines()][:args.deals]
     if len(deals) != args.deals:
         p.error('Requested more deals than the canonical cohort contains')
-    values = {r['deal_id']: r['optimal_ns_tricks'] for r in read_csv(DATA/'dds_deal_summary.csv')}
-    target = DATA/'policy_targets.csv'
+    values = {r['deal_id']: r['optimal_ns_tricks'] for r in read_csv(args.data/'dds_deal_summary.csv')}
+    target = args.output or args.data/'policy_targets.csv'
     table = {(d['deal_id'], str(policy)): dict(zip(FIELDS,
         [d['deal_id'], str(policy)] + ['-1']*7)) for d in deals for policy in range(4)}
     if args.resume:
@@ -66,7 +69,7 @@ def main():
                 w=csv.writer(f)
                 w.writerow(['deal_id','north','east','south','west','optimal_ns_tricks'])
                 w.writerow([deal['deal_id'],*deal['hands'],values[deal['deal_id']]])
-            command=[str(ROOT/'ExactPolicySolver.exe'),'--input',str(inp),
+            command=[str(args.solver),'--input',str(inp),
                 '--output',str(out),'--dll',str(ROOT/'vendor/dds.dll'),
                 '--seconds',str(args.seconds),'--nodes',str(args.nodes),
                 '--cache',str(args.cache),'--oracle-schedule','4','--policy',str(policy)]

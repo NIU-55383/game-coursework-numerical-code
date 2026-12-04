@@ -1,0 +1,41 @@
+{
+  "description": "Reference inputs for the current 3000-deal paired V versus V_D experiment; source and binary provenance.",
+  "sample_seed": 20261109,
+  "source": {
+    "tag": "v2.9.0",
+    "url": "https://codeload.github.com/dds-bridge/dds/zip/refs/tags/v2.9.0",
+    "archive_sha256": "5a31e06ac9170626ac733635734f4fb67cf7aa25bc4d381b5349e4112ac014d7"
+  },
+  "compiler": {
+    "name": "Zig",
+    "version": "0.17.1",
+    "target": "x86_64-windows-gnu",
+    "optimization": "O3",
+    "language": "c++11",
+    "archive_sha256": "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e"
+  },
+  "sha256": {
+    "src/data/deals.jsonl": "1d6cc14c9da3412ff4feda2e8bea82626fa8739ee2eeb650b6d612ebfc27b09e",
+    "src/data/dds_deal_summary.csv": "2b99c386e88eae1d9b81d6636f0733aab930d7361d91143c5df367a33e1694a6",
+    "src/data/opening_values.csv": "24ba99078be3164f2a29c7712c17809cf0ac143366822bfe783f5038bafd67bc",
+    "src/data/restricted_values.csv": "cbe06ca9e0f049d559ba086a1c50d79a0127c5e93d1e3ea52786f38fb83e0970",
+    "src/data/policy_targets.csv": "5933ba9ca7600c4358ee92f016158faeba5014e1359c6a25a60be64fc6702ae6",
+    "src/vendor/dds.dll": "d8432fe87febee3fca75fbbab00a49ae99f2df3904d8f64ee05c29414289c16a",
+    "src/vendor/dds_restricted.dll": "db424fa09b1e73c53e8585b70330495ee434e1aac7accaf8951aa6ab7124bc33",
+    "src/patch_dds.py": "8f8e6e029ee20810d0edde3010ab6f0e2053aaea018c98404a2804a6a969a7c4"
+  },
+  "expected": {
+    "n": 3000,
+    "mean_delta": 0.607,
+    "positive_delta_count": 1250,
+    "sample_maximum_delta": 5,
+    "delta_histogram": {
+      "0": 1750,
+      "1": 839,
+      "2": 288,
+      "3": 91,
+      "4": 27,
+      "5": 5
+    }
+  }
+}
