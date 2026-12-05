@@ -19,6 +19,8 @@ This checks the 3,000 complete hands, all 39,000 unrestricted opening values, al
 - At target ten: **1,010** unrestricted guarantees and **780** draw-first guarantees; **230/3,000 (7.67 percentage points)** lost.
 - The loss histogram, all thirteen target thresholds, conditional trump-count groups and four auxiliary comparisons are recomputed from the supplied data.
 
+The `contract_classes` entries in `generated/summary.json` reproduce the four-case table for each contract target \(r=7,\ldots,13\). The count bound is computed directly as \(L=\max\{\max(t_N,t_S)-t_E-t_W,0\}\) before any card is played. The classes \(r\le L\), \(L<r\le V_D\), \(V_D<r\le V\), and \(V<r\) contain **0, 780, 230, and 1,990** deals at \(r=10\). At \(r=7\), the count certificate alone settles **3** deals. These summaries use the existing exact values and require no new searches.
+
 These are exact outcomes for the supplied seed-20261109 cohort, conditioned on an initial NS spade fit of at least eight. They are sample statistics, not universal probabilities. Every deal starts with all 52 cards, before West leads. There are no unresolved reference answers; an unknown fresh answer is never counted as a defeat.
 
 ## Fresh optimal searches

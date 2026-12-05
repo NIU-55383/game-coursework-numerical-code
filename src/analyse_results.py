@@ -42,7 +42,13 @@ def main():
     draw = np.array([int(lookup[deal_id]["restricted"]) for deal_id in ids])
     assert all(int(lookup[deal_id]["unrestricted"]) == int(v) for deal_id, v in zip(ids, full))
     assert np.all((0 <= draw) & (draw <= full) & (full <= 13))
-    assert all(int(item["count_floor"]) <= int(vd) for item, vd in zip(deals, draw))
+    lower = np.array([
+        max(max(int(item["t_n"]), int(item["t_s"]))
+            - int(item["t_e"]) - int(item["t_w"]), 0)
+        for item in deals
+    ])
+    assert all(int(item["count_floor"]) == int(value) for item, value in zip(deals, lower))
+    assert np.all(lower <= draw)
     delta = full - draw
     fit = np.array([int(item["fit"]) for item in deals])
     by_policy = {(item["deal_id"], int(item["policy"])): item for item in policies}
@@ -67,6 +73,20 @@ def main():
                        for deal_id, vd in zip(ids, draw))
         targets.append(item)
     assert int(delta.sum()) == sum(item["lost"] for item in targets)
+    contract_classes = []
+    for r in range(7, 14):
+        item = {
+            "r": r,
+            "r <= L": int((r <= lower).sum()),
+            "L < r <= V_D": int(((lower < r) & (r <= draw)).sum()),
+            "V_D < r <= V": int(((draw < r) & (r <= full)).sum()),
+            "V < r": int((full < r).sum()),
+        }
+        assert sum(value for key, value in item.items() if key != "r") == len(ids)
+        assert item["r <= L"] + item["L < r <= V_D"] == targets[r - 1]["restricted"]
+        assert item["V_D < r <= V"] == targets[r - 1]["lost"]
+        assert len(ids) - item["V < r"] == targets[r - 1]["full"]
+        contract_classes.append(item)
     groups = []
     for label, mask in (("8", fit == 8), ("9", fit == 9), (r"$\geq 10$", fit >= 10)):
         values = delta[mask]
@@ -92,6 +112,7 @@ def main():
         "delta_histogram": {str(k): int(v) for k, v in sorted(Counter(delta).items())},
         "total_integer_targets_lost": int(delta.sum()),
         "targets": targets, "fit_groups": groups,
+        "contract_classes": contract_classes,
         "fixed_count_example": {
             "counts_N_E_S_W": [4, 2, 4, 3], "n": len(count_example),
             "zero_loss": sum(value == 0 for value in count_example),
