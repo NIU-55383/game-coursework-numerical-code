@@ -113,35 +113,6 @@ def ns_moves(hands, leader, trick=(), trump=0):
     return _solve(tuple(hands), leader, tuple(trick), all_moves=True, trump=trump)
 
 
-def ns_can_force(hands, leader, trick, needed, trump=0):
-    """Whether optimal NS can win at least needed further tricks.
-
-    This uses DDS's target search directly, without solving every card's exact
-    trick value. The current unfinished trick counts among the future tricks.
-    """
-    cards_left = sum(hand.bit_count() for hand in hands) + len(trick)
-    if cards_left % 4:
-        raise ValueError("Remaining cards plus partial trick must be divisible by four")
-    tricks = cards_left // 4
-    if needed <= 0:
-        return True
-    if needed > tricks:
-        return False
-    ns_to_play = (leader + len(trick)) % 2 == 0
-    target = needed if ns_to_play else tricks - needed + 1
-    result = FutureTricks()
-    status = library().SolveBoard(
-        make_deal(hands, leader, trick, trump),
-        target, 1, 1, ctypes.byref(result), 0,
-    )
-    if status != 1:
-        error = ctypes.create_string_buffer(256)
-        library().ErrorMessage(status, error)
-        raise RuntimeError(f"DDS status {status}: {error.value.decode(errors='replace')}")
-    side_reaches_target = result.score[0] >= target
-    return side_reaches_target if ns_to_play else not side_reaches_target
-
-
 def opening_values(hands, trump=0):
     """All thirteen West leads, with optimal subsequent NS trick values."""
     if any(hand.bit_count() != 13 for hand in hands):
