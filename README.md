@@ -58,13 +58,6 @@ When an NS hand leads a trick, it must lead a trump if it holds a trump and EW s
 
 ## Solver source and licenses
 
-Independent legal-card enumeration checks both native solvers on the original 49 one-to-four-trick endings. The extended option adds the original 100 five/six-trick endings (149 altogether) and is much slower:
-
-```powershell
-python src/verify_small.py
-python src/verify_small.py --extended
-```
-
 The unrestricted DLL is DDS 2.9 distributed with endplay 0.5.12. `src/patch_dds.py` is the complete modification to official DDS v2.9.0: it changes only the NS lead generator and disables unrestricted tactical shortcuts while the restriction can still matter. `src/data/reference.json` pins the upstream source archive, DLLs, patch, and canonical inputs. The DDS and endplay licenses are in `src/vendor/`.
 
 An optional rebuild uses a Zig C++ compiler (the supplied restricted DLL used Zig 0.17.1):
